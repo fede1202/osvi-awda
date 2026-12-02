@@ -168,17 +168,37 @@ class MTLFDAgentTeacherDataset(Dataset):
         return len(self.pairs)
 
     def __getitem__(self, index):
-        a_i, d_i = self.pairs[index % len(self.pairs)]
+        pair_idx = index % len(self.pairs)
+        a_i, d_i = self.pairs[pair_idx]
+
         force_flip = None
         if self.flip_sync and self.rand_flip:
-            force_flip = [(-1 if random.random() > 0.5 else 1),
-                          (-1 if random.random() > 0.5 else 1)]
+            force_flip = [
+                (-1 if random.random() > 0.5 else 1),
+                (-1 if random.random() > 0.5 else 1)
+            ]
 
-        agent_traj, _ = load_traj(self.agent_files[a_i], is_real=self.is_real)
-        demo_traj, _ = load_traj(self.demo_files[d_i], is_real=self.is_real)
+        # Agent: comportamento originale invariato
+        agent_traj, _ = load_traj(
+            self.agent_files[a_i],
+            is_real=self.is_real
+        )
+
+        # Demo: conversione diversa per i due scenari
+        task_id = self.task_ids[pair_idx]
+
+        # Pick-place (0-15): già RGB
+        # Nut assembly (16-24): BGR -> RGB
+        demo_is_real = task_id >= 16
+
+        demo_traj, _ = load_traj(
+            self.demo_files[d_i],
+            is_real=demo_is_real
+        )
 
         context = self._make_context(demo_traj, force_flip=force_flip)
         traj = self._make_agent_sample(agent_traj, force_flip=force_flip)
+
         return context, traj
 
     # ------------------------------------------------------------------

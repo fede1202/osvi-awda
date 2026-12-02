@@ -74,9 +74,6 @@ def main():
         if path.parent == root:
             return args.flat_task_id
         return int(path.parent.name.split('_')[-1])
-    if args.task_ids is not None:
-        selected_tasks = set(args.task_ids)
-        robot_files = [f for f in robot_files if task_id_for_file(f) in selected_tasks]
     if not robot_files:
         raise RuntimeError('No robot PKLs found in {}'.format(root))
     if args.max_files > 0:
